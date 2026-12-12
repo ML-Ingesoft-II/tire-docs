@@ -34,55 +34,48 @@ El proyecto está organizado como polyrepo: cada componente vive en su propio re
 |---|---|---|
 | Documentación | [tire-docs](https://github.com/ML-Ingesoft-II/tire-docs) | Markdown |
 | Backend y API | [tire-backend](https://github.com/ML-Ingesoft-II/tire-backend) | Java, Spring Boot, PostgreSQL |
-| App del conductor | Por definir | React Native, TypeScript |
+| App del conductor | [mobile-edge-app](https://github.com/ML-Ingesoft-II/mobile-edge-app) | React Native, Expo, TypeScript |
 | Panel del despachador | [web-dashboard](https://github.com/ML-Ingesoft-II/web-dashboard) | Next.js, TypeScript |
-| Modelo de visión | Por definir | Por definir |
+| Modelo de visión | [ml-vision-models](https://github.com/ML-Ingesoft-II/ml-vision-models) | Python, MediaPipe |
 | Laboratorio 3 (servicio de alertas) | [lab3-tire-alert-service](https://github.com/ML-Ingesoft-II/lab3-tire-alert-service) | TypeScript, Node.js |
 
 ## Cómo ejecutar el sistema en local
 
-El MVP se levanta en dos partes: el **backend** (Spring Boot + PostgreSQL) con
-datos de ejemplo y el **panel del despachador** (Next.js). Clona cada repositorio
-como carpetas hermanas.
+El MVP tiene tres partes: el **backend** con PostgreSQL y datos de ejemplo, el
+**panel del despachador** y la **app del conductor**. Clona los repositorios como
+carpetas hermanas.
 
 ### Requisitos
 
-- JDK 17, Docker y Docker Compose (backend).
-- Node.js 18.18+ (panel web).
+- Docker y Docker Compose (backend y base de datos).
+- Node.js 22 (panel y app).
+- Un celular con Expo Go (app).
 
-### 1. Backend con Docker + datos de ejemplo
+### 1. Backend con datos de ejemplo
 
 En [`tire-backend`](https://github.com/ML-Ingesoft-II/tire-backend):
 
 ```bash
-# 1. Variables de entorno
 cp .env.example .env
-
-# 2. Base de datos PostgreSQL en contenedor
-docker compose up -d
-
-# 3. Backend con el perfil "seed" (crea el esquema y carga datos de demostración)
-SPRING_PROFILES_ACTIVE=seed ./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=postgres,seed docker compose up -d --build db api
 ```
+
+En PowerShell, la segunda línea se escribe así:
+`$env:SPRING_PROFILES_ACTIVE = "postgres,seed"; docker compose up -d --build db api`
 
 El backend queda en `http://localhost:8080` (Swagger UI en
 `http://localhost:8080/swagger-ui.html`).
 
-El perfil `seed` ejecuta `SeedDataRunner`, que **recrea el esquema** y siembra la
-flota **Transportes Andinos**, la despachadora **Laura Gómez** y 24 conductores
-con viajes e incidentes de ejemplo. Es idempotente, pero al usar `create-drop`
-borra los datos en cada arranque con ese perfil, así que úsalo solo en desarrollo.
-Para arrancar sin sembrar: `./mvnw spring-boot:run`.
-
-> Todo en contenedores: `docker build -t tire-backend .` construye la imagen del
-> backend (ver el README de `tire-backend` para el detalle).
+El perfil `seed` carga la flota **Transportes Andinos**, la despachadora
+**Laura Gómez** y 24 conductores con viajes e incidentes de ejemplo. Recrea el
+esquema en cada arranque, así que borra los datos anteriores: úsalo solo en desarrollo.
 
 ### 2. Panel del despachador (Next.js)
 
 En [`web-dashboard`](https://github.com/ML-Ingesoft-II/web-dashboard):
 
 ```bash
-# La URL del backend se lee de .env.local (TIRE_API_URL=http://localhost:8080)
+cp .env.example .env.local   # URL del backend (TIRE_API_URL)
 npm install
 npm run dev
 ```
@@ -95,9 +88,38 @@ sembradas:
 | Correo | `laura.gomez@tandinos.co` |
 | Contraseña | `Password123` |
 
+### 3. App del conductor (Expo)
+
+En [`mobile-edge-app`](https://github.com/ML-Ingesoft-II/mobile-edge-app):
+
+```bash
+npm install
+cp .env.example .env         # poner la IP del PC, no localhost
+npx expo start
+```
+
+Con el celular en la misma red wifi, escanea el código QR con Expo Go. Conductor
+de prueba:
+
+| Campo | Valor |
+|---|---|
+| Correo | `fortiz@tandinos.co` |
+| Contraseña | `Ortiz1903` (la app pide cambiarla al entrar) |
+
+### 4. Probar el flujo principal
+
+1. En la app, inicia un viaje. El conductor aparece en viaje en el panel.
+2. Toca **Simular microsueño**: suena la alarma en la cabina.
+3. Si tocas **Estoy bien** antes de 5 segundos, la alarma se apaga.
+4. Si no respondes, el estado pasa a **Crítico** y la alerta llega al panel.
+5. En el panel, la despachadora marca la alerta como atendida.
+
+El modelo de visión todavía no está conectado a la app, por eso la detección se
+simula con un botón.
+
 ## Documentación
 
-- **Informe del Prototipo 1:** [ENLACE: informe en Google Docs]. Visión, requisitos, experiencia de usuario, arquitectura y diseño.
+- **[Informe del Prototipo 2](<prototipo-2/Informe Prototipo 2.md>).**
 - **[Hoja de requisitos e historias de usuario](https://docs.google.com/spreadsheets/d/1j88lSVzQi-lEuXvqIYyZnxGGtjXeoJL9Z6ZRn1VVo5E/edit?usp=sharing):** historias, criterios de aceptación y story map. Una copia está en [prototipo-1](prototipo-1/tire-historias-de-usuario.xlsx).
 - **[Tire Backlog](https://github.com/orgs/ML-Ingesoft-II/projects/1/views/1):** historias del MVP con su prioridad, puntos y estado.
 - **Wireframes** (descargar y abrir en el navegador): [app móvil](prototipo-1/wireframes-app-movil.html) y [panel web](prototipo-1/wireframes-dashboard-web.html).
